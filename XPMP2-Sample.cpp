@@ -115,6 +115,16 @@ void MenuUpdateCheckmarks ();
 std::vector<std::string> vecAudioDev;
 #endif
 
+#ifdef DEBUG
+// See SDK/XPLMPlugin.h, function XPLMReloadThisPlugin, as of XPLM440
+typedef void(*pXPLMReloadThisPluginTy)(int);
+static pXPLMReloadThisPluginTy pXPLMReloadThisPlugin = nullptr;
+
+void XPMPReloadPlugin();
+void XPMPErrorCB (const char* msg);
+#endif
+
+
 //
 // MARK: Utility Functions
 //
@@ -1019,7 +1029,7 @@ void CBMenu (void* /*inMenuRef*/, void* inItemRef)
 #endif
 #ifdef DEBUG
         case MENU_RELOAD_PLUGINS:               // Reload Plugins
-            XPLMReloadPlugins();
+            XPMPReloadPlugin();
             break;
 #endif
     }
@@ -1043,6 +1053,13 @@ PLUGIN_API int XPluginStart(char* outName, char* outSig, char* outDesc)
 
     /* Disable next line only for testing purposes: Does XPMP2 also handle HFS well? */
     XPLMEnableFeature("XPLM_USE_NATIVE_PATHS",1);
+
+#ifdef DEBUG
+    // install error handler
+    XPLMSetErrorCallback(XPMPErrorCB);
+    // Can we use plugin-only reload?
+    pXPLMReloadThisPlugin = (pXPLMReloadThisPluginTy)XPLMFindSymbol("XPLMReloadThisPlugin");
+#endif
 
     // Create the menu for the plugin
     int my_slot = XPLMAppendMenuItem(XPLMFindPluginsMenu(), "XPMP2 Sample", NULL, 0);
@@ -1101,7 +1118,9 @@ PLUGIN_API int XPluginEnable(void)
     
     // Lastly, add a menu item to make development simpler
 #ifdef DEBUG
-    XPLMAppendMenuItem(hMenu, "Reload Plugins",     (void*)MENU_RELOAD_PLUGINS, 0);
+    XPLMAppendMenuItem(hMenu,
+                       pXPLMReloadThisPlugin ? "Reload Plugin" : "Reload all Plugins",
+                       (void*)MENU_RELOAD_PLUGINS, 0);
 #endif
     
     // Now we also try to get control of AI planes. That's optional, though,
@@ -1152,3 +1171,35 @@ PLUGIN_API void XPluginReceiveMessage(XPLMPluginID, long inMsg, void*)
         MenuUpdateCheckmarks();
     }
 }
+
+//
+// MARK: Debug helpers
+//
+
+#ifdef DEBUG
+// Reloads (this or all) plugins
+void XPMPReloadPlugin()
+{
+    // Since SDK 4.4 there's a function that only reloads the calling plugin
+    if (pXPLMReloadThisPlugin) {
+#if APL == 1 || LIN == 1
+        // on Mac/Linux we can replace first and then don't need to wait
+        LogMsg("=== Reloading XPMP2-Sample plugin now ===");
+        (*pXPLMReloadThisPlugin)(0);
+#else
+        // on Windows, the file's often locked, so we show the "replace now" dialog
+        (*pXPLMReloadThisPlugin)(1);
+#endif
+    }
+    else
+        XPLMReloadPlugins();
+}
+
+
+// Error callback, called by X-Plane if we use bogus data in our API calls
+void XPMPErrorCB (const char* msg)
+{
+    LogMsg("XPMP2-Sample ERROR CALLBACK: %s", msg);
+}
+#endif
+
