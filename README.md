@@ -14,8 +14,8 @@ latest features.
 
 Find [developer's documentation on XPMP2 on GitHub pages](https://twinfan.github.io/XPMP2/).
 
-Please note that `XPMP2-Sample` includes `XPMP2` as a submodule,
-so you need to checkout those, too, e.g. on the command line by doing
+Please note that `XPMP2-Sample` includes `XPMP2` as a submodule (and XPMP2 recursively even more),
+so you need to checkout recursively, e.g. on the command line by doing
 ```
 git clone --recurse-submodules https://github.com/TwinFan/XPMP2-Sample
 ```

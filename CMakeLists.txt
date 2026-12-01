@@ -55,9 +55,9 @@ if (WIN32)
         set(ENV{platform} "win")
     endif()
 elseif(APPLE)
-    set(CMAKE_OSX_DEPLOYMENT_TARGET 10.15)
-    add_compile_options(-mmacosx-version-min=10.15)
-    add_link_options(-mmacosx-version-min=10.15)
+    set(CMAKE_OSX_DEPLOYMENT_TARGET 12.00)
+    add_compile_options(-mmacosx-version-min=12.00)
+    add_link_options(-mmacosx-version-min=12.00)
 endif()
 
 ################################################################################
@@ -98,7 +98,6 @@ else()
     add_compile_options(-fvisibility=hidden)
 endif()
 
-
 # Debug vs Release build
 if(CMAKE_BUILD_TYPE MATCHES "Debug")
     add_compile_definitions(DEBUG=1)
@@ -111,14 +110,10 @@ else()
     add_compile_definitions(NDEBUG=1)
     if(MSVC)
         # Use highest optimization level in Release builds
-        add_compile_options(/GL)
-    elseif(APPLE)
-        add_compile_options(-O3 -fPIC)
-    elseif (UNIX OR MINGW)
-        # Use position-independent code and highest optimization level (FPS!).
-        add_compile_options(-O3 -fPIC)
-        # Strip symbols during linking
-        add_link_options(-s)
+        add_compile_options(/MD /Zi /GL- /O2)
+    else()
+        # Use position-independent code and highest optimization level plus some minimal debug info for stack traces
+        add_compile_options(-O3 -fPIC -g1)
     endif()
 endif()
 
